@@ -1,0 +1,6 @@
+{
+  "name": "Messenger",
+  "description": "Modern Telegram & WhatsApp hybrid messenger with real-time chats, voice and video calls, Stars gamification, and Material 3 design.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
