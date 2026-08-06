@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
       val searchQuery by viewModel.searchQuery.collectAsState()
       val activeCall by viewModel.activeCall.collectAsState()
       val starTransactions by viewModel.starTransactions.collectAsState()
+      val allUsers by viewModel.allUsers.collectAsState()
 
       MessengerTheme(darkTheme = isDarkMode) {
         Surface(modifier = Modifier.fillMaxSize()) {
@@ -168,11 +169,15 @@ class MainActivity : ComponentActivity() {
                   currentUser = currentUser,
                   isDarkMode = isDarkMode,
                   starTransactions = starTransactions,
+                  allUsers = allUsers,
                   onUpdateProfile = { name, username, status, avatarUrl ->
                     viewModel.updateProfile(name, username, status, avatarUrl)
                   },
                   onToggleTheme = { viewModel.toggleTheme() },
                   onTopUpStars = { amount -> viewModel.topUpStars(amount) },
+                  onToggleBlockUser = { userId -> viewModel.toggleBlockUser(userId) },
+                  onToggleAdminUser = { userId -> viewModel.toggleAdminUser(userId) },
+                  onAddStarsToUser = { userId, amount -> viewModel.addStarsToUser(userId, amount) },
                   onLogout = {
                     viewModel.logout()
                     currentScreen = Screen.Auth

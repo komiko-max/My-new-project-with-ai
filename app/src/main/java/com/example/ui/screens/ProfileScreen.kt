@@ -1,15 +1,18 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Edit
@@ -29,6 +33,8 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -81,9 +87,13 @@ fun ProfileScreen(
   currentUser: User?,
   isDarkMode: Boolean,
   starTransactions: List<StarTransaction>,
+  allUsers: List<User> = emptyList(),
   onUpdateProfile: (name: String, username: String, status: String, avatarUrl: String) -> Unit,
   onToggleTheme: () -> Unit,
   onTopUpStars: (amount: Int) -> Unit,
+  onToggleBlockUser: (String) -> Unit = {},
+  onToggleAdminUser: (String) -> Unit = {},
+  onAddStarsToUser: (String, Int) -> Unit = { _, _ -> },
   onLogout: () -> Unit,
   onBack: () -> Unit
 ) {
@@ -96,6 +106,7 @@ fun ProfileScreen(
 
   var notificationsEnabled by remember { mutableStateOf(true) }
   var showFirestoreRulesDialog by remember { mutableStateOf(false) }
+  var showAdminPanel by remember { mutableStateOf(false) }
 
   val context = LocalContext.current
   val scrollState = rememberScrollState()
@@ -478,6 +489,49 @@ fun ProfileScreen(
         }
       }
 
+      Spacer(modifier = Modifier.height(16.dp))
+
+      // ADMIN CONTROL CARD
+      Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = TelegramBlue.copy(alpha = 0.08f)),
+        border = BorderStroke(1.dp, TelegramBlue.copy(alpha = 0.3f)),
+        modifier = Modifier.fillMaxWidth()
+      ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Shield, contentDescription = null, tint = TelegramBlue)
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+              text = "Панель Управления Приложением 🛡️",
+              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+              color = MaterialTheme.colorScheme.onBackground
+            )
+          }
+
+          Spacer(modifier = Modifier.height(6.dp))
+
+          Text(
+            text = "Управляйте пользователями, ролями (Админ/Пользователь), блокировками, балансом Звёзд и Firebase прямо из приложения.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+          )
+
+          Spacer(modifier = Modifier.height(12.dp))
+
+          Button(
+            onClick = { showAdminPanel = true },
+            colors = ButtonDefaults.buttonColors(containerColor = TelegramBlue),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = Color.White)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Открыть Панель Администратора", color = Color.White, fontWeight = FontWeight.Bold)
+          }
+        }
+      }
+
       Spacer(modifier = Modifier.height(24.dp))
 
       // LOGOUT BUTTON
@@ -560,5 +614,213 @@ fun ProfileScreen(
         }
       )
     }
+
+    // Admin Panel Dialog
+    if (showAdminPanel) {
+      AdminPanelDialog(
+        allUsers = allUsers,
+        onDismiss = { showAdminPanel = false },
+        onToggleBlockUser = onToggleBlockUser,
+        onToggleAdminUser = onToggleAdminUser,
+        onAddStarsToUser = onAddStarsToUser
+      )
+    }
   }
+}
+
+@Composable
+fun AdminPanelDialog(
+  allUsers: List<User>,
+  onDismiss: () -> Unit,
+  onToggleBlockUser: (String) -> Unit,
+  onToggleAdminUser: (String) -> Unit,
+  onAddStarsToUser: (String, Int) -> Unit
+) {
+  var searchQuery by remember { mutableStateOf("") }
+  val filteredUsers = remember(allUsers, searchQuery) {
+    if (searchQuery.isBlank()) allUsers
+    else allUsers.filter {
+      it.name.contains(searchQuery, ignoreCase = true) ||
+          it.email.contains(searchQuery, ignoreCase = true) ||
+          it.username.contains(searchQuery, ignoreCase = true)
+    }
+  }
+
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    shape = RoundedCornerShape(20.dp),
+    containerColor = MaterialTheme.colorScheme.surface,
+    title = {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Default.Shield, contentDescription = null, tint = TelegramBlue)
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+          text = "Управление Приложением 🛡️",
+          style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+        )
+      }
+    },
+    text = {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .heightIn(max = 480.dp)
+      ) {
+        Text(
+          text = "1. Firebase Console (https://console.firebase.google.com/):",
+          style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+          color = TelegramBlue
+        )
+        Text(
+          text = "В консоли Firebase вы имеете полный доступ к коллекции 'users' Firestore и аккаунтам Firebase Auth.",
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+          text = "2. Пользователи приложения (${allUsers.size}):",
+          style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+          color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        OutlinedTextField(
+          value = searchQuery,
+          onValueChange = { searchQuery = it },
+          placeholder = { Text("Поиск пользователя...", fontSize = 12.sp) },
+          leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+          singleLine = true,
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(50.dp),
+          shape = RoundedCornerShape(10.dp)
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        LazyColumn(
+          modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth(),
+          verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+          items(filteredUsers) { user ->
+            Card(
+              shape = RoundedCornerShape(12.dp),
+              colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+              modifier = Modifier.fillMaxWidth()
+            ) {
+              Column(modifier = Modifier.padding(10.dp)) {
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  modifier = Modifier.fillMaxWidth()
+                ) {
+                  AsyncImage(
+                    model = user.avatarUrl,
+                    contentDescription = null,
+                    modifier = Modifier
+                      .size(36.dp)
+                      .clip(CircleShape),
+                    contentScale = ContentScale.Crop
+                  )
+                  Spacer(modifier = Modifier.width(10.dp))
+                  Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                      text = user.name,
+                      style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                      text = "${user.email} • @${user.username}",
+                      style = MaterialTheme.typography.labelSmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                  }
+
+                  // Role badge
+                  Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = when {
+                      user.isBlocked -> AccentRed
+                      user.isAdmin -> TelegramBlue
+                      else -> WhatsAppEmerald
+                    }
+                  ) {
+                    Text(
+                      text = when {
+                        user.isBlocked -> "BLOCKED"
+                        user.isAdmin -> "ADMIN"
+                        else -> "USER"
+                      },
+                      color = Color.White,
+                      fontSize = 9.sp,
+                      fontWeight = FontWeight.Bold,
+                      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                  }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                  // Admin toggle button
+                  OutlinedButton(
+                    onClick = { onToggleAdminUser(user.id) },
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.weight(1f)
+                  ) {
+                    Text(
+                      text = if (user.isAdmin) "Снять админа" else "Сделать админом",
+                      fontSize = 10.sp
+                    )
+                  }
+
+                  // Block toggle button
+                  Button(
+                    onClick = { onToggleBlockUser(user.id) },
+                    colors = ButtonDefaults.buttonColors(
+                      containerColor = if (user.isBlocked) WhatsAppEmerald else AccentRed
+                    ),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.weight(1f)
+                  ) {
+                    Text(
+                      text = if (user.isBlocked) "Разблок." else "Заблокировать",
+                      fontSize = 10.sp,
+                      color = Color.White
+                    )
+                  }
+
+                  // Add stars button
+                  OutlinedButton(
+                    onClick = { onAddStarsToUser(user.id, 500) },
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                    shape = RoundedCornerShape(8.dp)
+                  ) {
+                    Text(text = "+500 ⭐", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = StarGold)
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    confirmButton = {
+      Button(
+        onClick = onDismiss,
+        colors = ButtonDefaults.buttonColors(containerColor = TelegramBlue),
+        shape = RoundedCornerShape(10.dp)
+      ) {
+        Text("Готово", color = Color.White)
+      }
+    }
+  )
 }

@@ -128,6 +128,18 @@ class MessengerViewModel(
     repository.acceptCall()
   }
 
+  fun toggleBlockUser(targetUserId: String) {
+    repository.toggleBlockUser(targetUserId)
+  }
+
+  fun toggleAdminUser(targetUserId: String) {
+    repository.toggleAdminUser(targetUserId)
+  }
+
+  fun addStarsToUser(targetUserId: String, amount: Int) {
+    repository.addStarsToUser(targetUserId, amount)
+  }
+
   fun triggerTestNotification(context: Context, type: String) {
     if (type == "call") {
       NotificationHelper.showIncomingCallNotification(context, "Pavel Durov", true)

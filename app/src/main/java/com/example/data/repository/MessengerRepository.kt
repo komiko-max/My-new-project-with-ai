@@ -5,9 +5,12 @@ import com.example.data.model.Chat
 import com.example.data.model.Message
 import com.example.data.model.StarTransaction
 import com.example.data.model.User
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 import com.example.data.util.FirebaseUserLoader
@@ -135,7 +138,36 @@ class MessengerRepository {
   fun toggleBlockUser(targetUserId: String) {
     _allUsers.value = _allUsers.value.map { u ->
       if (u.id == targetUserId) {
-        u.copy(isBlocked = !u.isBlocked)
+        val updated = u.copy(isBlocked = !u.isBlocked, role = if (!u.isBlocked) "Blocked" else "User")
+        CoroutineScope(Dispatchers.IO).launch {
+          firestoreUserRepository.updateUserAdminAndBlockStatus(updated.id, updated.isAdmin, updated.isBlocked, updated.starCount)
+        }
+        updated
+      } else u
+    }
+  }
+
+  fun toggleAdminUser(targetUserId: String) {
+    _allUsers.value = _allUsers.value.map { u ->
+      if (u.id == targetUserId) {
+        val updated = u.copy(isAdmin = !u.isAdmin, role = if (!u.isAdmin) "Administrator" else "User")
+        CoroutineScope(Dispatchers.IO).launch {
+          firestoreUserRepository.updateUserAdminAndBlockStatus(updated.id, updated.isAdmin, updated.isBlocked, updated.starCount)
+        }
+        updated
+      } else u
+    }
+  }
+
+  fun addStarsToUser(targetUserId: String, amount: Int) {
+    _allUsers.value = _allUsers.value.map { u ->
+      if (u.id == targetUserId) {
+        val newBalance = u.starsBalance + amount
+        val updated = u.copy(starsBalance = newBalance, starCount = newBalance)
+        CoroutineScope(Dispatchers.IO).launch {
+          firestoreUserRepository.updateUserAdminAndBlockStatus(updated.id, updated.isAdmin, updated.isBlocked, updated.starCount)
+        }
+        updated
       } else u
     }
   }
